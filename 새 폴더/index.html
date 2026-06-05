@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>상가 경매 수지분석 및 엑시트 계산기 V10.1</title>
+    <style>
+        :root {
+            --bg-main: #f8fafc;
+            --bg-card: #ffffff;
+            --primary: #0f172a;
+            --accent-blue: #2563eb;
+            --accent-orange: #ea580c;
+            --accent-red: #dc2626;
+            --accent-green: #16a34a;
+            --accent-purple: #a855f7;
+            --text-main: #334155;
+            --border: #cbd5e1;
+            --logic-bg: #f1f5f9;
+        }
+
+        * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        body { background-color: var(--bg-main); color: var(--text-main); margin: 0; padding: 20px; display: flex; justify-content: center; }
+        
+        .app-container {
+            width: 100%;
+            max-width: 800px;
+            background-color: var(--bg-card);
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.06);
+            padding: 28px;
+            margin-bottom: 50px;
+        }
+
+        .header { text-align: center; margin-bottom: 24px; padding-bottom: 18px; border-bottom: 2px solid var(--border); }
+        .header h1 { font-size: 24px; color: var(--primary); margin: 0 0 6px 0; font-weight: 800; }
+        .header p { font-size: 14px; color: #64748b; margin: 0; }
+        
+        .section { margin-bottom: 20px; background: #ffffff; padding: 18px; border-radius: 14px; border: 1px solid var(--border); }
+        .section-title { font-size: 15px; font-weight: 700; color: var(--accent-blue); margin-top: 0; margin-bottom: 14px; border-left: 4px solid var(--accent-blue); padding-left: 8px; }
+        
+        .section-highlight { border: 2px solid var(--accent-orange); background-color: #fff7ed; }
+        .section-title-highlight { color: var(--accent-orange); border-left-color: var(--accent-orange); }
+
+        .section-purple { border: 2px solid var(--accent-purple); background-color: #faf5ff; }
+        .section-title-purple { color: var(--accent-purple); border-left-color: var(--accent-purple); }
+
+        .form-group { margin-bottom: 14px; }
+        label { display: block; font-size: 13px; font-weight: 600; color: #475569; margin-bottom: 6px; }
+        
+        .input-wrapper { position: relative; display: flex; align-items: center; }
+        input[type="number"] {
+            width: 100%; padding: 12px 40px 12px 12px; font-size: 16px; border: 1px solid var(--border);
+            border-radius: 8px; background-color: #fafafa; color: #0f172a; font-weight: 600; text-align: right;
+        }
+        input:focus { outline: none; border-color: var(--accent-blue); background-color: #ffffff; }
+        .unit { position: absolute; right: 12px; font-size: 14px; color: #94a3b8; font-weight: 500; }
+        .row-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .row-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+
+        .btn-calc {
+            width: 100%; padding: 16px; background-color: var(--accent-blue); color: #ffffff; border: none;
+            border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+        }
+        .btn-calc:active { background-color: #1d4ed8; }
+
+        /* 결과 시각화 영역 */
+        .result-container { margin-top: 24px; display: none; }
+        .report-title { font-size: 16px; font-weight: 800; margin-bottom: 16px; color: var(--primary); border-left: 4px solid var(--accent-orange); padding-left: 8px; }
+        .logic-card { background-color: var(--logic-bg); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 16px; }
+        .logic-item { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px dashed #cbd5e1; }
+        .logic-item:last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
+        .item-header { display: flex; justify-content: space-between; font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+        .item-value { color: var(--accent-blue); font-size: 15px; }
+        .formula-box { font-family: monospace; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 6px 10px; font-size: 12px; color: #0f172a; margin-top: 4px; line-height: 1.5; word-break: break-all; }
+        .formula-title { font-size: 11px; color: var(--accent-orange); font-weight: bold; margin-bottom: 2px; }
+
+        /* 테이블 스타일 */
+        .cashflow-table-wrapper { width: 100%; overflow-x: auto; margin-top: 10px; border: 1px solid var(--border); border-radius: 8px; background: #ffffff; }
+        .cashflow-table { width: 100%; border-collapse: collapse; text-align: right; font-size: 13px; min-width: 500px; }
+        .cashflow-table th { background-color: var(--primary); color: white; font-weight: 600; padding: 10px; text-align: center; }
+        .cashflow-table td { padding: 10px; border-bottom: 1px solid #e2e8f0; font-weight: 600; }
+        .cashflow-table tr:nth-child(even) { background-color: #f8fafc; }
+        .cashflow-table tr:hover { background-color: #f1f5f9; }
+        .text-center { text-align: center !important; }
+        .text-green { color: var(--accent-green); }
+        .text-red { color: var(--accent-red); }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <h1>🏢 상가 경매 수지분석 & 엑시트 계산기 V10.1</h1>
+        <p>시세 분석부터 실제 입찰가 기반 부대비용·양도세·세후 최종 순수익 정산</p>
+    </div>
+
+    <div class="section">
+        <div class="section-title">🎯 단계 1. 현재 시세계산 (인수 타겟 임대 조건)</div>
+        <div class="row-grid">
+            <div class="form-group">
+                <label>목표 임대수익률</label>
+                <div class="input-wrapper">
+                    <input type="number" id="targetRoi" value="5.5" step="0.1">
+                    <span class="unit">%</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>예상 보유(운영) 기간</label>
+                <div class="input-wrapper">
+                    <input type="number" id="holdingPeriod" value="24">
+                    <span class="unit">개월</span>
+                </div>
+            </div>
+        </div>
+        <div class="row-grid">
+            <div class="form-group">
+                <label>예상 임대 보증금</label>
+                <div class="input-wrapper">
+                    <input type="number" id="deposit" value="3000">
+                    <span class="unit">만원</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>예상 월세</label>
+                <div class="input-wrapper">
+                    <input type="number" id="monthlyRent" value="150">
+                    <span class="unit">만원</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section section-highlight">
+        <div class="section-title section-title-highlight">✍️ 단계 1.5. 나의 실제 입찰 낙찰가 설정</div>
+        <div class="form-group" style="margin-bottom: 0;">
+            <label style="color: var(--accent-orange);">시뮬레이션할 실제 입찰(낙찰) 가격</label>
+            <div class="input-wrapper">
+                <input type="number" id="userBidPrice" value="32000">
+                <span class="unit" style="color: var(--accent-orange); font-weight: 700;">만원</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-title">🛠️ 단계 2. 리스크 비용 분리 및 금융 세팅</div>
+        
+        <div class="row-grid-3">
+            <div class="form-group">
+                <label>상가 면적 (평수)</label>
+                <div class="input-wrapper">
+                    <input type="number" id="area" value="20">
+                    <span class="unit">평</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>평당 인테리어비</label>
+                <div class="input-wrapper">
+                    <input type="number" id="perInteriorCost" value="100">
+                    <span class="unit">만원</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>고정 철거비</label>
+                <div class="input-wrapper">
+                    <input type="number" id="demolitionCost" value="200">
+                    <span class="unit">만원</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="row-grid-3">
+            <div class="form-group">
+                <label>예상 명도비</label>
+                <div class="input-wrapper">
+                    <input type="number" id="evictionCost" value="300">
+                    <span class="unit">만원</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>인수 미납관리비</label>
+                <div class="input-wrapper">
+                    <input type="number" id="unpaidMgmtFee" value="150">
+                    <span class="unit">만원</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>대출 비율 (LTV)</label>
+                <div class="input-wrapper">
+                    <input type="number" id="loanRate" value="80">
+                    <span class="unit">%</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 0;">
+            <label>대출 금리</label>
+            <div class="input-wrapper">
+                <input type="number" id="interestRate" value="4.5" step="0.1">
+                <span class="unit">%</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="section section-purple">
+        <div class="section-title section-title-purple">🚀 단계 2.5. 엑시트 매도 조건 및 양도세 세팅</div>
+        <div class="row-grid-3">
+            <div class="form-group">
+                <label>매도 시 보증금</label>
+                <div class="input-wrapper">
+                    <input type="number" id="exitDeposit" value="3000">
+                    <span class="unit">만원</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>매도 시 월세</label>
+                <div class="input-wrapper">
+                    <input type="number" id="exitMonthlyRent" value="180">
+                    <span class="unit">만원</span>
+                </div>
+            </div>
+            <div class="form-group">
+                <label>목표 매도 수익률</label>
+                <div class="input-wrapper">
+                    <input type="number" id="exitRoi" value="5.0" step="0.1">
+                    <span class="unit">%</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <button class="btn-calc" onclick="calculateV10_1()">🧮 실제 입찰가 및 엑시트 기반 수지분석서 출력</button>
+
+    <div class="result-container" id="resultContainer">
+        <div class="report-title">🔍 비용 명세서 및 수식 검증 모니터 판넬</div>
+
+        <div class="logic-card" style="border-left: 4px solid var(--accent-blue);">
+            <div style="font-weight: 800; color: var(--accent-blue); margin-bottom: 10px; font-size:14px;">[지출 세부 명세서] 취득 및 운영 부대비용 (취득복비 제외)</div>
+            
+            <div class="logic-item">
+                <div class="item-header">
+                    <span>① 상가 취득세 (고정 4.6%)</span>
+                    <span class="item-value" id="valTax">0 만원</span>
+                </div>
+                <div class="formula-box"><span id="formTax">0</span></div>
+            </div>
+            <div class="logic-item">
+                <div class="item-header">
+                    <span>② 소유권이전 법무비용 및 등록 실비 (0.4%)</span>
+                    <span class="item-value" id="valLegalFee">0 만원</span>
+                </div>
+                <div class="formula-box"><span id="formLegalFee">0</span></div>
+            </div>
+            <div class="logic-item">
+                <div class="item-header">
+                    <span>③ 보유기간 내 임대 중개수수료 합계 (총 <span id="valBrokerCountText">0</span>회)</span>
+                    <span class="item-value" id="valRentBrokerage">0 만원</span>
+                </div>
+                <div class="formula-box"><span id="formRentBrokerage">0</span></div>
+            </div>
+            <div class="logic-item">
+                <div class="item-header">
+                    <span>④ 총 인테리어 공사비</span>
+                    <span class="item-value" id="valTotalInterior">0 만원</span>
+                </div>
+                <div class="formula-box"><span id="formTotalInterior">0</span></div>
+            </div>
+            <div class="logic-item">
+                <div class="item-header">
+                    <span>⑤ 순수 고정 리스크 비용 (철거+명도+미납관리비)</span>
+                    <span class="item-value" id="valFixedCosts">0 만원</span>
+                </div>
+                <div class="formula-box"><span id="formFixedCosts">0</span></div>
+            </div>
+            <div class="logic-item" style="border-top: 2px solid var(--border); padding-top: 14px;">
+                <div class="item-header" style="font-size: 15px;">
+                    <span>🔥 경매 취득 및 운영 부대비용 합계</span>
+                    <span class="item-value" id="valTotalCost" style="color:var(--accent-blue);">0 만원</span>
+                </div>
+                <div class="formula-box"><span id="formTotalCost">0</span></div>
+            </div>
+        </div>
+
+        <div class="logic-card" style="border-left: 4px solid var(--accent-green);">
+            <div style="font-weight: 800; color: var(--accent-green); margin-bottom: 10px; font-size:14px;">[투자 금융] 대출 한도 및 초기 순투자 순현금</div>
+            <div class="logic-item">
+                <div class="item-header">
+                    <span>⑥ 경락 잔금 대출 실행 한도액</span>
+                    <span class="item-value" id="valLoan">0 만원</span>
+                </div>
+                <div class="formula-box"><span id="formLoan">0</span></div>
+            </div>
+            <div class="logic-item">
+                <div class="item-header">
+                    <span>⑦ 초기 실전 투입 순현금 (내 순수 종잣돈)</span>
+                    <span class="item-value" id="valEquity" style="color:var(--accent-red);">0 만원</span>
+                </div>
+                <div class="formula-box"><span id="formEquity">0</span></div>
+            </div>
+        </div>
+
+        <div class="logic-card" style="border-left: #3b82f6 solid 4px;">
+            <div style="font-weight: 800; color: #3b82f6; margin-bottom: 4px; font-size:14px;">[흐름] 운영 기간 월 단위 순현금흐름 (보유 월세 및 이자)</div>
+            <div class="cashflow-table-wrapper">
+                <table class="cashflow-table">
+                    <thead>
+                        <tr>
+                            <th class="text-center" style="width: 15%;">보유월</th>
+                            <th style="width: 20%;">예상 월세</th>
+                            <th style="width: 20%;">월 대출이자</th>
+                            <th style="width: 20%;">월 순현금흐름</th>
+                            <th style="width: 25%;">누적 순수익 합계</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cashflowTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="logic-card" style="border-left: 4px solid var(--accent-orange);">
+            <div style="font-weight: 800; color: var(--accent-orange); margin-bottom: 10px; font-size:14px;">[엑시트 지출] 매도 중개수수료 및 양도소득세 계산 내역</div>
+            
+            <div class="logic-item">
+                <div class="item-header">
+                    <span>⑧ 매도 시 법정 중개수수료 (상가 상한 요율 0.9%)</span>
+                    <span class="item-value" id="valExitBrokerage" style="color: var(--accent-orange);">0 만원</span>
+                </div>
+                <div class="formula-box">
+                    <div class="formula-title">대입 수식</div> 역산 매도 매매가 × 0.9%
+                    <div class="formula-title" style="color:var(--accent-blue);">상세 연산</div> <span id="formExitBrokerage">0</span>
+                </div>
+            </div>
+
+            <div class="logic-item">
+                <div class="item-header">
+                    <span>⑨ 엑시트 양도소득세 (지방소득세 10% 포함 세액)</span>
+                    <span class="item-value" id="valTransferTax" style="color: var(--accent-red); font-weight: 800;">0 만원</span>
+                </div>
+                <div class="formula-box">
+                    <div class="formula-title">세법상 필요경비 공제 항목</div> 취득세 + 법무비 + 인테리어비 + 철거비 + 매도복비 *(명도비·이자 제외)*
+                    <div class="formula-title" style="color:var(--accent-orange);">양도과세표준</div> <span id="formTaxBase">0</span>
+                    <div class="formula-title" style="color:var(--accent-blue);">세액 도출 산식</div> <span id="formTransferTaxCalc">0</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="logic-card" style="border-left: 4px solid var(--accent-purple);">
+            <div style="font-weight: 800; color: var(--accent-purple); margin-bottom: 10px; font-size:14px;">[기준점] 현재시세매매가 및 역산 매도가능 매매가</div>
+            <div class="logic-item">
+                <div class="item-header">
+                    <span>목표 임대 조건 기준 현재시세매매가</span>
+                    <span class="item-value" id="valCalculatedBid" style="color:var(--accent-red);">0 만원</span>
+                </div>
+                <div class="formula-box"><span id="formCalculatedBid">0</span></div>
+            </div>
+            <div class="logic-item" style="margin-top:10px; border-top:1px dashed #cbd5e1; padding-top:10px;">
+                <div class="item-header">
+                    <span>🚀 2.5단계 목표 역산 매도가능 매매가</span>
+                    <span class="item-value" id="valExitPrice" style="color:var(--accent-purple); font-size:16px;">0 만원</span>
+                </div>
+                <div class="formula-box">
+                    <div class="formula-title">매도 역산 공식</div> ((매도 월세 × 12개월) ÷ 목표 매도 수익률) + 매도 보증금
+                    <div class="formula-title" style="color:var(--accent-purple);">실제 대입 수식</div> <span id="formExitPrice">0</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="logic-card" style="background-color: #f0fdf4; border: 2px solid var(--accent-green); margin-bottom: 0;">
+            <div style="font-weight: 900; color: var(--accent-green); margin-bottom: 12px; font-size:16px;">🏆 [최종 정산 보고서] 상가 경매 투자 세후 총순수익금</div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <span style="font-weight: 800; font-size: 15px; color: var(--primary);">최종 누적 순수익금 (세후 최종 마진)</span>
+                <span id="valTotalNetProfit" style="font-size: 24px; font-weight: 900; color: var(--accent-green);">0 만원</span>
+            </div>
+            <div class="formula-box" style="background-color: #ffffff; border-color: #bbf7d0;">
+                <div class="formula-title" style="color: var(--accent-purple);">종합 정산 산식</div> (매도 매매가 - 실제 낙찰가) + 운영 총월세 - (부대비용 합계 + 매도복비 + 누적이자 + 양도세)
+                <div class="formula-title" style="color: var(--accent-blue); margin-top:4px;">실제 연산 바인딩</div>
+                <div id="formTotalNetProfit" style="font-weight: 700; color: #1e293b; font-size: 12px;">0</div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    function calculateV10_1() {
+        // 1. 값 추출
+        const targetRoi = parseFloat(document.getElementById('targetRoi').value) || 0;
+        const holdingPeriod = parseInt(document.getElementById('holdingPeriod').value) || 0;
+        const deposit = parseFloat(document.getElementById('deposit').value) || 0;
+        const monthlyRent = parseFloat(document.getElementById('monthlyRent').value) || 0;
+
+        const userBidPrice = parseFloat(document.getElementById('userBidPrice').value) || 0;
+
+        const exitDeposit = parseFloat(document.getElementById('exitDeposit').value) || 0;
+        const exitMonthlyRent = parseFloat(document.getElementById('exitMonthlyRent').value) || 0;
+        const exitRoi = parseFloat(document.getElementById('exitRoi').value) || 0;
+
+        const area = parseFloat(document.getElementById('area').value) || 0;
+        const perInteriorCost = parseFloat(document.getElementById('perInteriorCost').value) || 0;
+        const demolitionCost = parseFloat(document.getElementById('demolitionCost').value) || 0;
+        const evictionCost = parseFloat(document.getElementById('evictionCost').value) || 0;
+        const unpaidMgmtFee = parseFloat(document.getElementById('unpaidMgmtFee').value) || 0;
+        
+        const loanRate = parseFloat(document.getElementById('loanRate').value) || 0;
+        const interestRate = parseFloat(document.getElementById('interestRate').value) || 0;
+
+        // 2. 가격 역산 연산
+        let marketValuePrice = 0;
+        if (targetRoi > 0) {
+            marketValuePrice = Math.round((monthlyRent * 12) / (targetRoi / 100) + deposit);
+        }
+        let exitPrice = 0;
+        if (exitRoi > 0) {
+            exitPrice = Math.round((exitMonthlyRent * 12) / (exitRoi / 100) + exitDeposit);
+        }
+
+        // 3. 부대비용 및 금융 세팅 (낙찰가 기준)
+        const tax = Math.round(userBidPrice * 0.046);       
+        const legalFee = Math.round(userBidPrice * 0.004);  
+
+        const rentExchange = deposit + (monthlyRent * 100);
+        const singleRentBrokerage = Math.round(rentExchange * 0.009); 
+        const rentBrokerCount = Math.max(1, Math.ceil(holdingPeriod / 24)); 
+        const totalRentBrokerage = singleRentBrokerage * rentBrokerCount;
+
+        const totalInterior = Math.round(area * perInteriorCost);
+        const fixedCostsSum = demolitionCost + evictionCost + unpaidMgmtFee;
+        const totalAuctionExpenses = tax + legalFee + totalRentBrokerage + totalInterior + fixedCostsSum;
+
+        const exitBrokerage = Math.round(exitPrice * 0.009);
+
+        const loanAmount = Math.round(userBidPrice * (loanRate / 100));
+        const netEquity = (userBidPrice + totalAuctionExpenses) - loanAmount - deposit;
+        const monthlyInterest = Math.round((loanAmount * (interestRate / 100)) / 12);
+        const totalInterestExpense = monthlyInterest * holdingPeriod;
+
+        // 4. 양도소득세 계산 모듈
+        const capitalGain = exitPrice - userBidPrice; 
+        const validExpense = tax + legalFee + totalInterior + demolitionCost + exitBrokerage; 
+        
+        let taxBase = capitalGain - validExpense - 250; 
+        if (taxBase < 0) taxBase = 0;
+
+        let transferTax = 0; 
+        let taxLogStr = "";
+
+        if (holdingPeriod < 12) {
+            transferTax = Math.round(taxBase * 0.50);
+            taxLogStr = `단기 보유 (1년 미만) 요율 50% 적용`;
+        } else if (holdingPeriod < 24) {
+            transferTax = Math.round(taxBase * 0.40);
+            taxLogStr = `단기 보유 (2년 미만) 요율 40% 적용`;
+        } else {
+            if (taxBase <= 1400) { transferTax = taxBase * 0.06; } 
+            else if (taxBase <= 5000) { transferTax = (taxBase * 0.15) - 126; } 
+            else if (taxBase <= 8800) { transferTax = (taxBase * 0.24) - 576; } 
+            else if (taxBase <= 15000) { transferTax = (taxBase * 0.35) - 1544; } 
+            else if (taxBase <= 30000) { transferTax = (taxBase * 0.38) - 1994; } 
+            else if (taxBase <= 50000) { transferTax = (taxBase * 0.40) - 2594; } 
+            else if (taxBase <= 100000) { transferTax = (taxBase * 0.42) - 3594; } 
+            else { transferTax = (taxBase * 0.45) - 6594; }
+            transferTax = Math.round(transferTax);
+            taxLogStr = `일반 누진과세 세율 정상 적용`;
+        }
+        const totalTransferTaxWithLocal = Math.round(transferTax * 1.1);
+
+        // 5. 총 세후 수익 정산
+        const totalCollectedRent = monthlyRent * holdingPeriod; 
+        const totalNetProfit = (exitPrice - userBidPrice) + totalCollectedRent - (totalAuctionExpenses + exitBrokerage + totalInterestExpense + totalTransferTaxWithLocal);
+
+        // 6. 데이터 출력 및 수식 바인딩
+        document.getElementById('valCalculatedBid').innerText = marketValuePrice.toLocaleString() + " 만원";
+        document.getElementById('valExitPrice').innerText = exitPrice.toLocaleString() + " 만원";
+        document.getElementById('valTax').innerText = tax.toLocaleString() + " 만원";
+        document.getElementById('valLegalFee').innerText = legalFee.toLocaleString() + " 만원";
+        document.getElementById('valBrokerCountText').innerText = rentBrokerCount;
+        document.getElementById('valRentBrokerage').innerText = totalRentBrokerage.toLocaleString() + " 만원";
+        document.getElementById('valTotalInterior').innerText = totalInterior.toLocaleString() + " 만원";
+        document.getElementById('valFixedCosts').innerText = fixedCostsSum.toLocaleString() + " 만원";
+        document.getElementById('valTotalCost').innerText = totalAuctionExpenses.toLocaleString() + " 만원";
+        document.getElementById('valExitBrokerage').innerText = exitBrokerage.toLocaleString() + " 만원";
+        document.getElementById('valTransferTax').innerText = totalTransferTaxWithLocal.toLocaleString() + " 만원";
+        document.getElementById('valLoan').innerText = loanAmount.toLocaleString() + " 만원";
+        document.getElementById('valEquity').innerText = netEquity.toLocaleString() + " 만원";
+        document.getElementById('valTotalNetProfit').innerText = totalNetProfit.toLocaleString() + " 만원";
+
+        document.getElementById('formCalculatedBid').innerText = `(( ${monthlyRent}만 × 12개월 ) ÷ ${targetRoi}% ) + ${deposit}만 = ${marketValuePrice.toLocaleString()}만 원`;
+        document.getElementById('formTax').innerText = `낙찰가 ${userBidPrice.toLocaleString()}만 × 4.6% = ${tax.toLocaleString()}만 원`;
+        document.getElementById('formLegalFee').innerText = `낙찰가 ${userBidPrice.toLocaleString()}만 × 0.4% = ${legalFee.toLocaleString()}만 원`;
+        document.getElementById('formRentBrokerage').innerText = `[(${deposit}만 + (${monthlyRent}만 × 100)) × 0.9%] × ${rentBrokerCount}회 = ${totalRentBrokerage.toLocaleString()}만 원`;
+        document.getElementById('formTotalInterior').innerText = `${area}평 × ${perInteriorCost}만 = ${totalInterior.toLocaleString()}만 원`;
+        document.getElementById('formFixedCosts').innerText = `${demolitionCost}만(철거) + ${evictionCost}만(명도) + ${unpaidMgmtFee}만(미납관리) = ${fixedCostsSum.toLocaleString()}만 원`;
+        document.getElementById('formTotalCost').innerText = `${tax}만 + ${legalFee}만 + ${totalRentBrokerage}만 + ${totalInterior}만 + ${fixedCostsSum}만 = ${totalAuctionExpenses.toLocaleString()}만 원`;
+        document.getElementById('formExitBrokerage').innerText = `${exitPrice.toLocaleString()}만 원(매도매매가) × 0.9% = ${exitBrokerage.toLocaleString()}만 원`;
+        document.getElementById('formTaxBase').innerText = `양도차익 ${capitalGain.toLocaleString()}만 - 경비공제 ${validExpense.toLocaleString()}만 - 기본공제 250만 = 과표 ${taxBase.toLocaleString()}만 원`;
+        document.getElementById('formTransferTaxCalc').innerText = `${taxLogStr} -> 세액 ${transferTax.toLocaleString()}만 × 1.1(지방세포함) = 최종 ${totalTransferTaxWithLocal.toLocaleString()}만 원`;
+        document.getElementById('formLoan').innerText = `${userBidPrice.toLocaleString()}만 × ${loanRate}% = ${loanAmount.toLocaleString()}만 원`;
+        document.getElementById('formEquity').innerText = `${userBidPrice.toLocaleString()}만(낙찰) + ${totalAuctionExpenses}만(부대비용) - ${loanAmount}만(대출) - ${deposit}만(보증금) = ${netEquity.toLocaleString()}만 원`;
+        
+        document.getElementById('formTotalNetProfit').innerText = `(매도익: ${exitPrice.toLocaleString()}만 - 낙찰가: ${userBidPrice.toLocaleString()}만) + 총임대수입: ${totalCollectedRent.toLocaleString()}만 - (부대비용: ${totalAuctionExpenses.toLocaleString()}만 + 매도복비: ${exitBrokerage}만 + 금융이자: ${totalInterestExpense.toLocaleString()}만 + 양도세: ${totalTransferTaxWithLocal.toLocaleString()}만) = ${totalNetProfit.toLocaleString()}만 원`;
+
+        // 7. 테이블 렌더링
+        const tableBody = document.getElementById('cashflowTableBody');
+        tableBody.innerHTML = ""; 
+        let cumulativeProfit = 0;
+
+        for (let m = 1; m <= holdingPeriod; m++) {
+            let currentMonthRent = monthlyRent;
+            let currentMonthBrokerage = 0;
+            if (m === 1 || (m - 1) % 24 === 0) { currentMonthBrokerage = singleRentBrokerage; }
+
+            let netMonthlyCashFlow = currentMonthRent - monthlyInterest - currentMonthBrokerage;
+            cumulativeProfit += netMonthlyCashFlow;
+
+            const row = document.createElement('tr');
+            let noteText = m + "개월차";
+            if (currentMonthBrokerage > 0) { noteText += ` <span style="font-size:10px; color:var(--accent-orange); font-weight:bold;">(복비)</span>`; }
+
+            row.innerHTML = `
+                <td class="text-center">${noteText}</td>
+                <td>${currentMonthRent.toLocaleString()} 만원</td>
+                <td class="text-red">-${monthlyInterest.toLocaleString()} 만원</td>
+                <td class="${netMonthlyCashFlow >= 0 ? 'text-green' : 'text-red'}">${netMonthlyCashFlow >= 0 ? '+' : ''}${netMonthlyCashFlow.toLocaleString()} 만원</td>
+                <td class="${cumulativeProfit >= 0 ? 'text-green' : 'text-red'}" style="background-color: #fafafa;">${cumulativeProfit >= 0 ? '+' : ''}${cumulativeProfit.toLocaleString()} 만원</td>
+            `;
+            tableBody.appendChild(row);
+        }
+
+        // 결과 노출 및 스크롤 포커스
+        const resContainer = document.getElementById('resultContainer');
+        resContainer.style.display = 'block';
+        resContainer.scrollIntoView({ behavior: 'smooth' });
+    }
+</script>
+
+</body>
+</html>
